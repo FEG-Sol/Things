@@ -1,0 +1,750 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Boxplot-Generator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: Werkzeugleiste oben; links Einstellungen, rechts Zeichenfläche über der Wertetabelle */
+:root{
+  --bg:#eef1f4; --panel:#fff; --fg:#18222d; --muted:#5b6876; --line:#d3dae2;
+  --accent:#0b6e75; --accent-fg:#fff; --warn:#9a4b00; --bad-bg:#fff0e3;
+  --stage:#dfe4ea; --field:#fff;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --panel:#1a222b; --fg:#e4eaf0; --muted:#97a5b3; --line:#2f3b47;
+  --accent:#4cc3c9; --accent-fg:#06282b; --warn:#ffb36b; --bad-bg:#40280f;
+  --stage:#0b0f13; --field:#10161d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --panel:#1a222b; --fg:#e4eaf0; --muted:#97a5b3; --line:#2f3b47;
+  --accent:#4cc3c9; --accent-fg:#06282b; --warn:#ffb36b; --bad-bg:#40280f;
+  --stage:#0b0f13; --field:#10161d; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 var(--ui)}
+.app{padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+h1{font-size:20px;margin:0 auto 0 0;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.handle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number],select{background:var(--field);border:1px solid var(--line);border-radius:5px;padding:4px 7px;min-width:0}
+input[type=color]{width:38px;height:28px;padding:2px;background:var(--field);border:1px solid var(--line);border-radius:5px;cursor:pointer}
+input[type=range]{accent-color:var(--accent);min-width:0;width:100%}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.inline{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.inline select{color:var(--fg)}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:12px;align-items:start}
+.work{display:flex;flex-direction:column;gap:12px;min-width:0;grid-column:2;grid-row:1}
+aside{grid-column:1;grid-row:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+details{border-bottom:1px solid var(--line)}
+details:last-child{border-bottom:0}
+summary{cursor:pointer;padding:10px 14px;font-weight:600}
+.fields{padding:0 14px 14px;display:flex;flex-direction:column;gap:8px}
+.f{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px}
+.f>span{color:var(--muted)}
+.f input[type=color],.f input[type=checkbox]{justify-self:start}
+.slide{display:grid;grid-template-columns:minmax(0,1fr) 66px;gap:8px;align-items:center}
+.note{margin:0;color:var(--muted);font-size:12.5px}
+.stagebox{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.stage{overflow:auto;background:var(--stage);padding:16px 24px 24px 16px;border-radius:8px 8px 0 0}
+.frame{position:relative;width:max-content;outline:1px dashed var(--muted);margin:0}
+.frame canvas{display:block}
+.bg-checker{background:repeating-conic-gradient(#e6e6e6 0 25%,#fff 0 50%) 0 0/16px 16px}
+.bg-white{background:#fff}
+.bg-dark{background:#1c2127}
+.handle{position:absolute;touch-action:none;background:var(--accent);border:2px solid var(--panel);border-radius:5px;padding:0}
+.hx{right:-8px;top:50%;width:12px;height:44px;margin-top:-22px;cursor:ew-resize}
+.hy{bottom:-8px;left:50%;height:12px;width:44px;margin-left:-22px;cursor:ns-resize}
+.hxy{right:-10px;bottom:-10px;width:18px;height:18px;cursor:nwse-resize}
+.status{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;padding:7px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.data{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+.datahead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.datahead h2{font-size:15px;margin:0 auto 0 0}
+.scroll{overflow-x:auto;padding-bottom:3px}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:2px 3px 6px;white-space:nowrap}
+td{padding:3px}
+td input[type=text]{width:100%;min-width:62px;font-variant-numeric:tabular-nums}
+td input.name{min-width:110px}
+td input.bad{background:var(--bad-bg);border-color:var(--warn)}
+.acts{display:flex;gap:3px;white-space:nowrap}
+.acts button{padding:3px 8px}
+.acts button:disabled{opacity:.35;cursor:default}
+#messages{margin:8px 0 0;padding:0;list-style:none;color:var(--warn);font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:7px;display:flex;gap:12px;align-items:center;z-index:20;max-width:calc(100vw - 32px);width:max-content}
+.toast button{background:transparent;color:inherit;border-color:currentColor;padding:3px 10px}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;max-width:min(900px,calc(100vw - 32px));padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog img{display:block;max-width:100%;max-height:60vh;margin:10px 0}
+dialog .row{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+dialog a{color:var(--accent);margin-right:auto}
+@media (max-width:860px){
+  main{grid-template-columns:minmax(0,1fr)}
+  .work,aside{grid-column:1;grid-row:auto}
+}
+</style>
+
+<div class="app">
+<header>
+  <h1>Boxplot-Generator</h1>
+  <div class="seg" role="group" aria-label="Ausrichtung">
+    <button type="button" data-orient="v">Vertikal</button>
+    <button type="button" data-orient="h">Horizontal</button>
+  </div>
+  <button type="button" id="fit">An Fenster anpassen</button>
+  <label class="inline">Auflösung
+    <select id="exportScale" data-key="exportScale"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select>
+  </label>
+  <button type="button" class="primary" id="copy">PNG kopieren</button>
+</header>
+
+<main>
+<div class="work">
+  <section class="stagebox">
+    <div class="stage" id="stage">
+      <div class="frame" id="frame">
+        <canvas id="chart" role="img" aria-label="Boxplot-Diagramm"></canvas>
+        <button type="button" class="handle hx" data-drag="x" aria-label="Breite ziehen (auch mit Pfeiltasten)" title="Breite ziehen"></button>
+        <button type="button" class="handle hy" data-drag="y" aria-label="Höhe ziehen (auch mit Pfeiltasten)" title="Höhe ziehen"></button>
+        <button type="button" class="handle hxy" data-drag="xy" aria-label="Größe ziehen (auch mit Pfeiltasten)" title="Größe ziehen"></button>
+      </div>
+    </div>
+    <div class="status">
+      <span id="dims"></span>
+      <label class="inline">Vorschau-Hintergrund
+        <select id="previewBg" data-key="previewBg"><option value="checker">Transparenz-Muster</option><option value="white">Weiß</option><option value="dark">Dunkel</option></select>
+      </label>
+      <span id="saved"></span>
+    </div>
+  </section>
+
+  <section class="data">
+    <div class="datahead">
+      <h2>Werte je Boxplot</h2>
+      <button type="button" id="add">+ Boxplot hinzufügen</button>
+      <button type="button" id="reset">Alles zurücksetzen</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Beschriftung</th><th>Min</th><th>Q1</th><th>Mittelwert</th><th>Median</th><th>Q3</th><th>Max</th><th>Linie</th><th>Füllung</th><th><span hidden>Aktionen</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <ul id="messages" aria-live="polite"></ul>
+    <p class="note">Komma oder Punkt als Dezimalzeichen. Der Mittelwert darf leer bleiben.</p>
+  </section>
+</div>
+
+<aside aria-label="Einstellungen">
+  <details open><summary>Größe und Abstände</summary><div class="fields">
+    <label class="f"><span>Boxbreite (px)</span><span class="slide"><input type="range" id="r-boxWidth" data-size="boxWidth" aria-label="Boxbreite Regler"><input type="number" id="n-boxWidth" data-size="boxWidth"></span></label>
+    <label class="f"><span>Abstand (px)</span><span class="slide"><input type="range" id="r-gap" data-size="gap" aria-label="Abstand Regler"><input type="number" id="n-gap" data-size="gap"></span></label>
+    <label class="f"><span>Randabstand (px)</span><span class="slide"><input type="range" id="r-edge" data-size="edge" aria-label="Randabstand Regler"><input type="number" id="n-edge" data-size="edge"></span></label>
+    <label class="f"><span>Länge Werteachse</span><span class="slide"><input type="range" id="r-valueLength" data-size="valueLength" aria-label="Länge Werteachse Regler"><input type="number" id="n-valueLength" data-size="valueLength"></span></label>
+    <p class="note">Ziehen an den Griffen der Zeichenfläche ändert diese Werte. Vertikal und horizontal merken sich eigene Größen.</p>
+  </div></details>
+
+  <details open><summary>Werteachse</summary><div class="fields">
+    <label class="f"><span>Beschriftung</span><input type="text" id="valTitle" data-key="valTitle"></label>
+    <label class="f"><span>Minimum</span><input type="text" inputmode="decimal" id="min" data-key="min" placeholder="automatisch"></label>
+    <label class="f"><span>Maximum</span><input type="text" inputmode="decimal" id="max" data-key="max" placeholder="automatisch"></label>
+    <label class="f"><span>Schrittweite</span><input type="text" inputmode="decimal" id="step" data-key="step" placeholder="automatisch"></label>
+    <label class="f"><span>Dezimalstellen</span><select id="decimals" data-key="decimals"><option value="">automatisch</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+  </div></details>
+
+  <details open><summary>Kategorienachse</summary><div class="fields">
+    <label class="f"><span>Beschriftung</span><input type="text" id="catTitle" data-key="catTitle"></label>
+    <label class="f"><span>Namen drehen</span><select id="rotate" data-key="rotate"><option value="auto">automatisch</option><option value="0">0°</option><option value="45">45°</option><option value="90">90°</option></select></label>
+    <p class="note">Drehen wirkt nur bei vertikaler Ausrichtung. Die Namen stehen in der Wertetabelle.</p>
+  </div></details>
+
+  <details open><summary>Schrift</summary><div class="fields">
+    <label class="f"><span>Diagrammtitel</span><input type="text" id="title" data-key="title" placeholder="ohne Titel"></label>
+    <label class="f"><span>Schriftart</span><select id="font" data-key="font"><option value="arial">Arial / Helvetica</option><option value="system">Systemschrift</option><option value="verdana">Verdana</option><option value="georgia">Georgia</option><option value="times">Times</option><option value="mono">Monospace</option></select></label>
+    <label class="f"><span>Größe Titel</span><input type="number" id="fsTitle" data-key="fsTitle" min="6" max="96"></label>
+    <label class="f"><span>Größe Achsentitel</span><input type="number" id="fsAxisTitle" data-key="fsAxisTitle" min="6" max="72"></label>
+    <label class="f"><span>Größe Skala</span><input type="number" id="fsTick" data-key="fsTick" min="6" max="72"></label>
+    <label class="f"><span>Größe Namen</span><input type="number" id="fsCat" data-key="fsCat" min="6" max="72"></label>
+    <label class="f"><span>Schriftfarbe</span><input type="color" id="textColor" data-key="textColor"></label>
+  </div></details>
+
+  <details open><summary>Achsen und Gitternetz</summary><div class="fields">
+    <label class="f"><span>Achsenfarbe</span><input type="color" id="axisColor" data-key="axisColor"></label>
+    <label class="f"><span>Achsenstärke</span><input type="number" id="axisWidth" data-key="axisWidth" min="0" max="10" step="0.5"></label>
+    <label class="f"><span>Gitternetz</span><input type="checkbox" id="grid" data-key="grid"></label>
+    <label class="f"><span>Gitterfarbe</span><input type="color" id="gridColor" data-key="gridColor"></label>
+    <label class="f"><span>Gitterstärke</span><input type="number" id="gridWidth" data-key="gridWidth" min="0.5" max="10" step="0.5"></label>
+    <label class="f"><span>Linienart</span><select id="gridDash" data-key="gridDash"><option value="solid">durchgezogen</option><option value="dashed">gestrichelt</option><option value="dotted">gepunktet</option></select></label>
+  </div></details>
+
+  <details open><summary>Darstellung der Boxen</summary><div class="fields">
+    <label class="f"><span>Linienstärke</span><input type="number" id="lineWidth" data-key="lineWidth" min="0.5" max="12" step="0.5"></label>
+    <label class="f"><span>Deckkraft Füllung</span><span class="slide"><input type="range" id="fillOpacity" data-key="fillOpacity" min="0" max="100"><output id="opacityOut"></output></span></label>
+    <label class="f"><span>Whisker-Enden (%)</span><input type="number" id="capWidth" data-key="capWidth" min="0" max="100" step="5"></label>
+    <label class="f"><span>Mittelwert als</span><select id="meanStyle" data-key="meanStyle"><option value="x">Kreuz ×</option><option value="plus">Plus +</option><option value="diamond">Raute</option><option value="dot">Punkt</option><option value="ring">Kreis</option><option value="dash">gestrichelte Linie</option><option value="none">ausblenden</option></select></label>
+    <label class="f"><span>Symbolgröße</span><input type="number" id="meanSize" data-key="meanSize" min="2" max="60"></label>
+  </div></details>
+</aside>
+</main>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo" hidden>Rückgängig</button></div>
+
+<dialog id="fallback">
+  <strong>Direktes Kopieren ist hier gesperrt</strong>
+  <p class="note">Rechtsklick (am Touchgerät: lange drücken) auf das Bild und „Bild kopieren“ wählen.</p>
+  <img id="fallbackImg" class="bg-checker" alt="Erzeugtes Boxplot-Diagramm">
+  <div class="row"><a id="download" download="boxplot.png">Als Datei speichern</a><button type="button" id="closeDlg">Schließen</button></div>
+</dialog>
+
+<script>
+(() => {
+"use strict";
+const KEY = "boxplot-generator-v1";
+const $ = id => document.getElementById(id);
+const FIELDS = ["min","q1","mean","median","q3","max"];
+const FIELD_NAMES = {min:"Min",q1:"Q1",mean:"Mittelwert",median:"Median",q3:"Q3",max:"Max"};
+const PALETTE = [["#1f5f99","#a9cbea"],["#a85412","#f6c99b"],["#2e7d4f","#b4dfc3"],["#7a3f8f","#dcc0e6"],["#8a6d00","#f0dc8c"],["#a32f46","#efb6c1"],["#38606b","#b9d3d9"],["#55524c","#d2cec5"]];
+const FONTS = {arial:'Arial, Helvetica, sans-serif',system:'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',verdana:'Verdana, Geneva, sans-serif',georgia:'Georgia, serif',times:'"Times New Roman", Times, serif',mono:'Consolas, Menlo, "DejaVu Sans Mono", monospace'};
+const LIMITS = {boxWidth:[2,600],gap:[0,600],edge:[0,400],valueLength:[80,3000]};
+const NUM_LIMITS = {fsTitle:[6,96],fsAxisTitle:[6,72],fsTick:[6,72],fsCat:[6,72],axisWidth:[0,10],gridWidth:[.5,10],lineWidth:[.5,12],fillOpacity:[0,100],capWidth:[0,100],meanSize:[2,60]};
+
+let uid = 0;
+const newId = () => "b" + Date.now().toString(36) + (uid++);
+function makeBox(name, values, i){
+  const [line, fill] = PALETTE[i % PALETTE.length];
+  const b = {id:newId(), name, line, fill};
+  FIELDS.forEach((f,k) => b[f] = values[k] ?? "");
+  return b;
+}
+function defaults(){
+  return {
+    orientation:"v", title:"", valTitle:"Messwert", catTitle:"Gruppe",
+    min:"", max:"", step:"", decimals:"", rotate:"auto",
+    font:"arial", fsTitle:20, fsAxisTitle:15, fsTick:13, fsCat:13,
+    textColor:"#222222", axisColor:"#333333", axisWidth:1.5,
+    grid:true, gridColor:"#c9d0d8", gridWidth:1, gridDash:"solid",
+    lineWidth:2, fillOpacity:100, capWidth:50, meanStyle:"x", meanSize:10,
+    exportScale:"2", previewBg:"checker",
+    size:{v:{boxWidth:90,gap:70,edge:40,valueLength:420}, h:{boxWidth:42,gap:24,edge:18,valueLength:560}},
+    boxes:[
+      makeBox("Gruppe A",["12","21","30","29","38","52"],0),
+      makeBox("Gruppe B",["18","27","36","37","44","58"],1),
+      makeBox("Gruppe C",["8","16","25","22","31","47"],2)
+    ]
+  };
+}
+
+/* ---------- Speichern und Laden ---------- */
+const clamp = (v,[lo,hi]) => Math.min(hi, Math.max(lo, v));
+function sanitize(raw){
+  const s = defaults();
+  if (!raw || typeof raw !== "object") return s;
+  for (const k of Object.keys(s)){
+    if (k === "size" || k === "boxes") continue;
+    if (typeof raw[k] !== typeof s[k]) continue;
+    if (/Color$/.test(k) && !/^#[0-9a-f]{6}$/i.test(raw[k])) continue;
+    s[k] = NUM_LIMITS[k] ? clamp(raw[k], NUM_LIMITS[k]) : raw[k];
+  }
+  for (const o of ["v","h"]) for (const k in LIMITS){
+    const v = raw.size?.[o]?.[k];
+    if (Number.isFinite(v)) s.size[o][k] = clamp(v, LIMITS[k]);
+  }
+  if (Array.isArray(raw.boxes)) s.boxes = raw.boxes.filter(b => b && typeof b === "object").map((b,i) => {
+    const n = makeBox("", [], i);
+    for (const k of ["name","line","fill",...FIELDS]) if (typeof b[k] === "string") n[k] = b[k];
+    return n;
+  });
+  return s;
+}
+let stored = null, storageOk = true;
+try { stored = JSON.parse(localStorage.getItem(KEY)); } catch { storageOk = false; }
+let S = sanitize(stored);
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; } catch { storageOk = false; }
+  $("saved").textContent = storageOk ? "Im Browser gespeichert" : "Speichern im Browser nicht möglich";
+}
+
+/* ---------- Zahlen und Skala ---------- */
+function parseNum(str){
+  let t = String(str).trim().replace(/\s/g,"").replace(/−/g,"-");
+  if (t === "") return null;
+  if (t.includes(",")) t = t.replace(/\./g,"").replace(",",".");
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(t)) return NaN;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : NaN;
+}
+function boxValues(b){
+  const v = {}; FIELDS.forEach(f => v[f] = parseNum(b[f]));
+  v.complete = ["min","q1","median","q3","max"].every(f => Number.isFinite(v[f]));
+  return v;
+}
+function niceStep(raw){
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for (const m of [1,2,2.5,5,10]) if (raw <= m*p*(1+1e-9)) return m*p;
+  return 10*p;
+}
+function decimalsOf(x){
+  for (let d = 0; d < 10; d++){
+    const y = x * Math.pow(10,d);
+    if (Math.abs(y - Math.round(y)) < 1e-7 * Math.max(1, Math.abs(y)) && (x === 0 || Math.round(y) !== 0)) return d;
+  }
+  return 10;
+}
+function makeScale(values, targetTicks, warnings){
+  const all = values.flatMap(v => v.complete ? FIELDS.map(f => v[f]).filter(Number.isFinite) : []);
+  let dmin = all.length ? Math.min(...all) : 0, dmax = all.length ? Math.max(...all) : 10;
+  const read = (key,label) => {
+    const n = parseNum(S[key]);
+    if (Number.isNaN(n)) { warnings.push(`Werteachse: ${label} ist keine Zahl und wird automatisch bestimmt.`); return null; }
+    return n;
+  };
+  let umin = read("min","Minimum"), umax = read("max","Maximum"), ustep = read("step","Schrittweite");
+  if (umin !== null && umax !== null && umin >= umax){ warnings.push("Werteachse: Minimum muss kleiner als Maximum sein."); umin = umax = null; }
+  if (ustep !== null && ustep <= 0){ warnings.push("Werteachse: Schrittweite muss größer als 0 sein."); ustep = null; }
+  let a = umin ?? dmin, b = umax ?? dmax;
+  if (a >= b){
+    const d = Math.abs(a) * .1 || 1;
+    if (umin !== null) b = a + d*5; else if (umax !== null) a = b - d*5; else { a -= d; b += d; }
+  }
+  const range = b - a;
+  let step = ustep ?? niceStep(range / targetTicks);
+  const bounds = st => {
+    let lo = umin, hi = umax;
+    if (lo === null){ lo = Math.floor((a - range*.03)/st + 1e-9)*st; if (a >= 0 && lo < 0) lo = 0; }
+    if (hi === null){ hi = Math.ceil((b + range*.03)/st - 1e-9)*st; if (b <= 0 && hi > 0) hi = 0; }
+    return [lo,hi];
+  };
+  let [lo,hi] = bounds(step);
+  if ((hi-lo)/step > 400){
+    warnings.push("Werteachse: Schrittweite ist zu klein und wird automatisch bestimmt.");
+    ustep = null; step = niceStep(range / targetTicks); [lo,hi] = bounds(step);
+  }
+  const count = Math.floor((hi-lo)/step + 1e-7);
+  const auto = Math.max(decimalsOf(step), decimalsOf(lo));
+  const dec = S.decimals === "" ? auto : Number(S.decimals);
+  const fmt = new Intl.NumberFormat("de-DE",{minimumFractionDigits:dec, maximumFractionDigits:dec});
+  const ticks = [];
+  for (let i = 0; i <= count; i++){
+    let v = lo + i*step;
+    if (Math.abs(v) < step*1e-7) v = 0;
+    ticks.push({v, label:fmt.format(v)});
+  }
+  if (all.length && (dmin < lo || dmax > hi)) warnings.push("Einige Werte liegen außerhalb der Skala und werden abgeschnitten.");
+  return {lo, hi, ticks};
+}
+
+/* ---------- Layout ---------- */
+const measureCtx = document.createElement("canvas").getContext("2d");
+const fontOf = (size, bold) => `${bold ? "600 " : ""}${size}px ${FONTS[S.font] || FONTS.arial}`;
+function textW(text, size, bold){ measureCtx.font = fontOf(size,bold); return measureCtx.measureText(text).width; }
+
+function computeLayout(){
+  const vert = S.orientation === "v", z = S.size[S.orientation];
+  const warnings = [];
+  const values = S.boxes.map(boxValues);
+  const n = S.boxes.length;
+  const catLen = n ? n*z.boxWidth + (n-1)*z.gap + 2*z.edge : 200;
+  const valLen = z.valueLength;
+  const spacing = vert ? S.fsTick*3.2 : Math.max(60, S.fsTick*5);
+  const scale = makeScale(values, clamp(Math.floor(valLen/spacing),[2,12]), warnings);
+  const tickW = Math.max(0, ...scale.ticks.map(t => textW(t.label, S.fsTick)));
+  const names = S.boxes.map(b => textW(b.name, S.fsCat));
+  const nameW = Math.max(0, ...names);
+  const pad = 10, tickLen = 6, gapT = 5;
+  const th = s => s*1.3;
+  const plotW = vert ? catLen : valLen, plotH = vert ? valLen : catLen;
+  const xTitle = vert ? S.catTitle : S.valTitle, yTitle = vert ? S.valTitle : S.catTitle;
+  const yTitleSpace = yTitle ? th(S.fsAxisTitle) + 8 : 0;
+  const xTitleSpace = xTitle ? th(S.fsAxisTitle) + 6 : 0;
+  const center = i => z.edge + i*(z.boxWidth+z.gap) + z.boxWidth/2;
+
+  let angle = 0;
+  if (vert){
+    if (S.rotate === "auto"){
+      const slot = z.boxWidth + z.gap;
+      if (nameW > slot - 6) angle = slot >= S.fsCat*1.8 ? 45 : 90;
+    } else angle = Number(S.rotate);
+  }
+  let left, right = pad, top, bottom;
+  top = pad + (S.title ? th(S.fsTitle) + 10 : 0) + S.fsTick*.6;
+  if (vert){
+    left = pad + yTitleSpace + tickW + tickLen + gapT;
+    const s45 = Math.SQRT1_2;
+    const nameH = !n ? 0 : angle === 0 ? th(S.fsCat) : angle === 90 ? nameW : nameW*s45 + S.fsCat*.9;
+    bottom = tickLen + gapT + nameH + xTitleSpace + pad;
+    names.forEach((w,i) => {
+      if (angle === 0){
+        left = Math.max(left, pad + w/2 - center(i));
+        right = Math.max(right, pad + w/2 - (plotW - center(i)));
+      } else if (angle === 45){
+        left = Math.max(left, pad + w*s45 + S.fsCat*.4 - center(i));
+        right = Math.max(right, pad + S.fsCat*.5 - (plotW - center(i)));
+      }
+    });
+  } else {
+    left = pad + yTitleSpace + (n ? nameW : 0) + tickLen + gapT;
+    bottom = tickLen + gapT + th(S.fsTick) + xTitleSpace + pad;
+    const first = scale.ticks[0], last = scale.ticks[scale.ticks.length-1];
+    const frac = v => (v - scale.lo)/(scale.hi - scale.lo);
+    left = Math.max(left, pad + textW(first.label,S.fsTick)/2 - frac(first.v)*plotW);
+    right = Math.max(right, pad + textW(last.label,S.fsTick)/2 - (1-frac(last.v))*plotW);
+  }
+  // Platz für lange Titel schaffen
+  const xHalf = Math.max(xTitle ? textW(xTitle,S.fsAxisTitle,true)/2 : 0, S.title ? textW(S.title,S.fsTitle,true)/2 : 0);
+  if (xHalf){
+    left = Math.max(left, pad + xHalf - plotW/2);
+    right = Math.max(right, pad + xHalf - plotW/2);
+  }
+  if (yTitle){
+    const half = textW(yTitle,S.fsAxisTitle,true)/2;
+    top = Math.max(top, pad + half - plotH/2);
+    bottom = Math.max(bottom, pad + half - plotH/2);
+  }
+  left = Math.ceil(left); top = Math.ceil(top);
+  return {vert, z, values, scale, warnings, center, angle, left, top, plotW, plotH, pad, tickLen, gapT, xTitle, yTitle, tickW,
+    W:Math.ceil(left + plotW + right), H:Math.ceil(top + plotH + bottom)};
+}
+
+/* ---------- Zeichnen ---------- */
+function draw(ctx, L, k){
+  const {vert, z, scale, left, top, plotW, plotH} = L;
+  const x1 = left + plotW, y1 = top + plotH;
+  ctx.setTransform(k,0,0,k,0,0);
+  // Linien auf das Pixelraster legen, damit sie scharf bleiben
+  const snap = (v, w) => { const p = Math.max(1, Math.round(w*k)); return (Math.round(v*k - p/2) + p/2)/k; };
+  const line = (ax,ay,bx,by) => { ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke(); };
+  const pos = v => { const f = (v - scale.lo)/(scale.hi - scale.lo); return vert ? y1 - f*plotH : left + f*plotW; };
+
+  if (S.grid){
+    const gw = S.gridWidth;
+    ctx.strokeStyle = S.gridColor; ctx.lineWidth = gw;
+    ctx.setLineDash(S.gridDash === "dashed" ? [gw*6,gw*4] : S.gridDash === "dotted" ? [gw,gw*3] : []);
+    for (const t of scale.ticks){
+      const p = snap(pos(t.v), gw);
+      if (vert) line(left,p,x1,p); else line(p,top,p,y1);
+    }
+    ctx.setLineDash([]);
+  }
+
+  const aw = S.axisWidth;
+  if (aw > 0){
+    ctx.strokeStyle = S.axisColor; ctx.lineWidth = aw; ctx.lineCap = "square";
+    const ax = snap(left,aw), ay = snap(y1,aw);
+    line(ax,top,ax,ay); line(ax,ay,x1,ay);
+    ctx.lineCap = "butt";
+    for (const t of scale.ticks){
+      const p = snap(pos(t.v), aw);
+      if (vert) line(left - L.tickLen, p, left, p); else line(p, y1, p, y1 + L.tickLen);
+    }
+    S.boxes.forEach((_,i) => {
+      if (vert){ const p = snap(left + L.center(i), aw); line(p,y1,p,y1+L.tickLen); }
+      else { const p = snap(top + L.center(i), aw); line(left-L.tickLen,p,left,p); }
+    });
+  }
+
+  const lw = S.lineWidth, w = z.boxWidth;
+  S.boxes.forEach((b,i) => {
+    const v = L.values[i];
+    if (!v.complete) return;
+    const c = (vert ? left : top) + L.center(i);
+    const pt = (cross, along) => vert ? [cross, along] : [along, cross];
+    const seg = (c1,a1,c2,a2) => line(...pt(c1,a1), ...pt(c2,a2));
+    const mn = snap(pos(v.min),lw), q1 = snap(pos(v.q1),lw), md = snap(pos(v.median),lw), q3 = snap(pos(v.q3),lw), mx = snap(pos(v.max),lw);
+    const cs = snap(c,lw), lo = snap(c - w/2,lw), hi = snap(c + w/2,lw);
+    ctx.save();
+    ctx.beginPath();
+    const m = lw;
+    if (vert) ctx.rect(left - w, top - m, plotW + 2*w, plotH + 2*m);
+    else ctx.rect(left - m, top - w, plotW + 2*m, plotH + 2*w);
+    ctx.clip();
+    ctx.strokeStyle = b.line; ctx.lineWidth = lw; ctx.lineJoin = "miter";
+    seg(cs,mn,cs,q1); seg(cs,q3,cs,mx);
+    const cap = w * S.capWidth/200;
+    if (cap > 0){ seg(c-cap,mn,c+cap,mn); seg(c-cap,mx,c+cap,mx); }
+    const [rx,ry] = pt(lo, Math.min(q1,q3)), [rw,rh] = pt(hi-lo, Math.abs(q3-q1));
+    ctx.globalAlpha = S.fillOpacity/100; ctx.fillStyle = b.fill; ctx.fillRect(rx,ry,rw,rh);
+    ctx.globalAlpha = 1; ctx.strokeRect(rx,ry,rw,rh);
+    ctx.lineWidth = lw*1.6; seg(lo,md,hi,md);
+    ctx.restore();
+
+    if (Number.isFinite(v.mean) && S.meanStyle !== "none" && v.mean >= scale.lo && v.mean <= scale.hi){
+      const a = pos(v.mean), [px,py] = pt(c,a), r = S.meanSize/2;
+      ctx.strokeStyle = ctx.fillStyle = b.line; ctx.lineWidth = lw;
+      ctx.beginPath();
+      switch (S.meanStyle){
+        case "x": ctx.moveTo(px-r,py-r); ctx.lineTo(px+r,py+r); ctx.moveTo(px-r,py+r); ctx.lineTo(px+r,py-r); ctx.stroke(); break;
+        case "plus": ctx.moveTo(px-r,py); ctx.lineTo(px+r,py); ctx.moveTo(px,py-r); ctx.lineTo(px,py+r); ctx.stroke(); break;
+        case "diamond": ctx.moveTo(px,py-r); ctx.lineTo(px+r,py); ctx.lineTo(px,py+r); ctx.lineTo(px-r,py); ctx.closePath(); ctx.fill(); break;
+        case "dot": ctx.arc(px,py,r,0,Math.PI*2); ctx.fill(); break;
+        case "ring": ctx.arc(px,py,r,0,Math.PI*2); ctx.stroke(); break;
+        case "dash": ctx.setLineDash([lw*3,lw*2]); seg(c-w/2,a,c+w/2,a); ctx.setLineDash([]); break;
+      }
+    }
+  });
+
+  ctx.fillStyle = S.textColor; ctx.textBaseline = "middle";
+  ctx.font = fontOf(S.fsTick);
+  if (vert){
+    ctx.textAlign = "right";
+    const every = Math.max(1, Math.ceil(S.fsTick*1.15 / (plotH / Math.max(1,scale.ticks.length-1))));
+    scale.ticks.forEach((t,i) => { if (i % every === 0) ctx.fillText(t.label, left - L.tickLen - L.gapT, pos(t.v)); });
+  } else {
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    const dist = scale.ticks.length > 1 ? Math.abs(pos(scale.ticks[1].v) - pos(scale.ticks[0].v)) : plotW;
+    const every = Math.max(1, Math.ceil((L.tickW + 6)/dist));
+    scale.ticks.forEach((t,i) => { if (i % every === 0) ctx.fillText(t.label, pos(t.v), y1 + L.tickLen + L.gapT); });
+  }
+  ctx.font = fontOf(S.fsCat);
+  S.boxes.forEach((b,i) => {
+    ctx.save();
+    if (!vert){
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(b.name, left - L.tickLen - L.gapT, top + L.center(i));
+    } else {
+      const x = left + L.center(i), y = y1 + L.tickLen + L.gapT;
+      if (L.angle === 0){ ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(b.name,x,y); }
+      else {
+        ctx.translate(x, y + (L.angle === 45 ? S.fsCat*.35 : 0));
+        ctx.rotate(-L.angle*Math.PI/180);
+        ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText(b.name,0,0);
+      }
+    }
+    ctx.restore();
+  });
+
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (S.title){ ctx.font = fontOf(S.fsTitle,true); ctx.fillText(S.title, left + plotW/2, L.pad + S.fsTitle*.65); }
+  ctx.font = fontOf(S.fsAxisTitle,true);
+  if (L.xTitle) ctx.fillText(L.xTitle, left + plotW/2, L.H - L.pad - S.fsAxisTitle*.65);
+  if (L.yTitle){
+    // direkt neben die Skala setzen, auch wenn der linke Rand breiter ist
+    const labelW = vert ? L.tickW : Math.max(0, ...S.boxes.map(b => textW(b.name,S.fsCat)));
+    const x = Math.max(L.pad + S.fsAxisTitle*.65, left - L.tickLen - L.gapT - labelW - 8 - S.fsAxisTitle*.65);
+    ctx.font = fontOf(S.fsAxisTitle,true);
+    ctx.save(); ctx.translate(x, top + plotH/2); ctx.rotate(-Math.PI/2); ctx.fillText(L.yTitle,0,0); ctx.restore();
+  }
+}
+
+/* ---------- Anzeige ---------- */
+const canvas = $("chart");
+let layout, frameRequest = 0;
+function render(){
+  cancelAnimationFrame(frameRequest); frameRequest = 0;
+  layout = computeLayout();
+  const dpr = window.devicePixelRatio || 1;
+  const k = Math.min(dpr, 8000/Math.max(layout.W, layout.H));
+  canvas.width = Math.round(layout.W*k); canvas.height = Math.round(layout.H*k);
+  canvas.style.width = layout.W + "px"; canvas.style.height = layout.H + "px";
+  draw(canvas.getContext("2d"), layout, k);
+  $("frame").className = "frame bg-" + S.previewBg;
+  const sc = Number(S.exportScale);
+  $("dims").textContent = `${layout.W} × ${layout.H} px, PNG ${layout.W*sc} × ${layout.H*sc} px`;
+  showMessages();
+}
+const schedule = () => { if (!frameRequest) frameRequest = requestAnimationFrame(render); };
+const changed = () => { save(); schedule(); };
+
+function showMessages(){
+  const msgs = [...layout.warnings];
+  S.boxes.forEach((b,i) => {
+    const v = layout.values[i], name = b.name || `Boxplot ${i+1}`, bad = new Set();
+    const invalid = FIELDS.filter(f => Number.isNaN(v[f]));
+    invalid.forEach(f => bad.add(f));
+    if (invalid.length) msgs.push(`${name}: ${invalid.map(f => FIELD_NAMES[f]).join(", ")} ist keine gültige Zahl.`);
+    const missing = ["min","q1","median","q3","max"].filter(f => v[f] === null);
+    if (missing.length) msgs.push(`${name}: Es fehlt noch ${missing.map(f => FIELD_NAMES[f]).join(", ")}.`);
+    const order = ["min","q1","median","q3","max"].filter(f => Number.isFinite(v[f]));
+    let wrong = false;
+    for (let j = 1; j < order.length; j++) if (v[order[j-1]] > v[order[j]]){ bad.add(order[j-1]); bad.add(order[j]); wrong = true; }
+    if (wrong) msgs.push(`${name}: Erwartet wird Min ≤ Q1 ≤ Median ≤ Q3 ≤ Max.`);
+    if (Number.isFinite(v.mean) && (v.mean < v.min && v.min !== null || v.mean > v.max && v.max !== null)){ bad.add("mean"); msgs.push(`${name}: Der Mittelwert liegt außerhalb von Min und Max.`); }
+    FIELDS.forEach(f => $("rows").rows[i]?.querySelector(`[data-f="${f}"]`)?.classList.toggle("bad", bad.has(f)));
+  });
+  $("messages").replaceChildren(...msgs.map(m => Object.assign(document.createElement("li"), {textContent:m})));
+}
+
+/* ---------- Wertetabelle ---------- */
+function buildRows(){
+  $("rows").replaceChildren(...S.boxes.map((b,i) => {
+    const tr = document.createElement("tr");
+    const cell = el => { const td = document.createElement("td"); td.append(el); tr.append(td); };
+    const input = (f, type, label) => {
+      const el = document.createElement("input");
+      el.type = type; el.id = `${b.id}-${f}`; el.dataset.f = f; el.value = b[f];
+      el.setAttribute("aria-label", `${label}, Boxplot ${i+1}`);
+      if (type === "text" && f !== "name") el.inputMode = "decimal";
+      if (f === "name") el.className = "name";
+      el.addEventListener("input", () => { b[f] = el.value; changed(); });
+      cell(el);
+    };
+    input("name","text","Beschriftung");
+    FIELDS.forEach(f => input(f,"text",FIELD_NAMES[f]));
+    input("line","color","Linienfarbe"); input("fill","color","Füllfarbe");
+    const acts = document.createElement("div"); acts.className = "acts";
+    const act = (text, label, fn, disabled) => {
+      const btn = Object.assign(document.createElement("button"), {type:"button", textContent:text, title:label, disabled:!!disabled});
+      btn.setAttribute("aria-label", `${label}: Boxplot ${i+1}`);
+      btn.addEventListener("click", fn); acts.append(btn);
+    };
+    const move = d => { [S.boxes[i], S.boxes[i+d]] = [S.boxes[i+d], S.boxes[i]]; buildRows(); changed(); };
+    act("↑","Nach vorn", () => move(-1), i === 0);
+    act("↓","Nach hinten", () => move(1), i === S.boxes.length-1);
+    act("⧉","Duplizieren", () => { S.boxes.splice(i+1,0,{...b, id:newId(), name:b.name + " (Kopie)"}); buildRows(); changed(); });
+    act("✕","Löschen", () => {
+      S.boxes.splice(i,1); buildRows(); changed();
+      toast(`„${b.name || "Boxplot"}“ gelöscht`, () => { S.boxes.splice(i,0,b); buildRows(); changed(); });
+    });
+    cell(acts);
+    return tr;
+  }));
+}
+$("add").addEventListener("click", () => {
+  const i = S.boxes.length;
+  const letter = i < 26 ? String.fromCharCode(65+i) : String(i+1);
+  S.boxes.push(makeBox("Gruppe " + letter, [], i));
+  buildRows(); changed();
+  $("rows").rows[i].querySelector('[data-f="min"]').focus();
+});
+$("reset").addEventListener("click", () => {
+  const before = S;
+  S = defaults(); syncControls(); buildRows(); changed();
+  toast("Auf Beispielwerte zurückgesetzt", () => { S = before; syncControls(); buildRows(); changed(); });
+});
+
+let toastTimer, undoFn = null;
+function toast(text, undo){
+  clearTimeout(toastTimer);
+  $("toastText").textContent = text; undoFn = undo || null;
+  $("undo").hidden = !undo; $("toast").hidden = false;
+  toastTimer = setTimeout(() => $("toast").hidden = true, undo ? 8000 : 3500);
+}
+$("undo").addEventListener("click", () => { $("toast").hidden = true; undoFn?.(); });
+
+/* ---------- Einstellungen ---------- */
+const keyControls = [...document.querySelectorAll("[data-key]")];
+const sizeControls = [...document.querySelectorAll("[data-size]")];
+sizeControls.forEach(el => {
+  const [lo,hi] = LIMITS[el.dataset.size];
+  el.min = lo; el.max = el.type === "range" ? (el.dataset.size === "valueLength" ? 1600 : 300) : hi;
+});
+function syncControls(skip){
+  for (const el of keyControls){
+    if (el === skip) continue;
+    if (el.type === "checkbox") el.checked = S[el.dataset.key]; else el.value = S[el.dataset.key];
+  }
+  for (const el of sizeControls) if (el !== skip) el.value = Math.round(S.size[S.orientation][el.dataset.size]);
+  $("opacityOut").textContent = S.fillOpacity + " %";
+  document.querySelectorAll("[data-orient]").forEach(b => b.setAttribute("aria-pressed", b.dataset.orient === S.orientation));
+}
+for (const el of keyControls) el.addEventListener("input", () => {
+  const k = el.dataset.key;
+  if (el.type === "checkbox") S[k] = el.checked;
+  else if (NUM_LIMITS[k]){
+    const n = el.value === "" ? NaN : Number(el.value);
+    if (!Number.isFinite(n) || n < NUM_LIMITS[k][0]) return; // noch beim Tippen
+    S[k] = clamp(n, NUM_LIMITS[k]);
+  } else S[k] = el.value;
+  syncControls(el); changed();
+});
+for (const el of sizeControls) el.addEventListener("input", () => {
+  const k = el.dataset.size, n = el.value === "" ? NaN : Number(el.value);
+  if (!Number.isFinite(n) || n < LIMITS[k][0]) return;
+  S.size[S.orientation][k] = clamp(n, LIMITS[k]);
+  syncControls(el); changed();
+});
+document.querySelectorAll('input[type="number"]').forEach(el => el.addEventListener("change", () => syncControls()));
+document.querySelectorAll("[data-orient]").forEach(btn => btn.addEventListener("click", () => {
+  S.orientation = btn.dataset.orient; syncControls(); changed();
+}));
+
+/* ---------- Größe ändern ---------- */
+// start: Maße zu Beginn, dx/dy: Mausweg in Pixeln
+function resize(start, dx, dy){
+  const vert = S.orientation === "v", z = S.size[S.orientation];
+  const dCat = vert ? dx : dy, dVal = vert ? dy : dx;
+  z.valueLength = clamp(start.valueLength + dVal, LIMITS.valueLength);
+  const n = S.boxes.length;
+  if (n && dCat !== 0){
+    const len = n*start.boxWidth + (n-1)*start.gap + 2*start.edge;
+    const f = Math.max(.02, (len + dCat)/len);
+    for (const k of ["boxWidth","gap","edge"]) z[k] = clamp(start[k]*f, LIMITS[k]);
+  }
+  syncControls();
+}
+document.querySelectorAll("[data-drag]").forEach(h => {
+  const axes = h.dataset.drag;
+  h.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); h.focus({preventScroll:true});
+    const x = e.clientX, y = e.clientY, start = {...S.size[S.orientation]};
+    h.setPointerCapture(e.pointerId);
+    const move = ev => {
+      resize(start, axes.includes("x") ? ev.clientX - x : 0, axes.includes("y") ? ev.clientY - y : 0);
+      schedule();
+    };
+    const end = () => { h.removeEventListener("pointermove",move); h.removeEventListener("lostpointercapture",end); save(); };
+    h.addEventListener("pointermove",move); h.addEventListener("lostpointercapture",end);
+  });
+  h.addEventListener("keydown", e => {
+    const d = e.shiftKey ? 50 : 10;
+    const dx = e.key === "ArrowRight" ? d : e.key === "ArrowLeft" ? -d : 0;
+    const dy = e.key === "ArrowDown" ? d : e.key === "ArrowUp" ? -d : 0;
+    if (!(axes.includes("x") && dx) && !(axes.includes("y") && dy)) return;
+    e.preventDefault();
+    resize({...S.size[S.orientation]}, axes.includes("x") ? dx : 0, axes.includes("y") ? dy : 0);
+    changed();
+  });
+});
+function fit(){
+  const availW = $("stage").clientWidth - 44;
+  const availH = Math.max(320, Math.min(720, window.innerHeight*.62));
+  for (let i = 0; i < 3; i++){
+    const L = computeLayout(), vert = L.vert;
+    const wantW = availW - (L.W - L.plotW), wantH = availH - (L.H - L.plotH);
+    resize({...S.size[S.orientation]}, wantW - L.plotW, wantH - L.plotH);
+  }
+}
+$("fit").addEventListener("click", () => { fit(); changed(); });
+
+/* ---------- PNG ---------- */
+function exportCanvas(){
+  const L = computeLayout();
+  const k = Math.min(Number(S.exportScale), 12000/Math.max(L.W,L.H));
+  const c = document.createElement("canvas");
+  c.width = Math.round(L.W*k); c.height = Math.round(L.H*k);
+  draw(c.getContext("2d"), L, k); // ohne Hintergrund = transparent
+  return c;
+}
+$("copy").addEventListener("click", async () => {
+  const c = exportCanvas();
+  try {
+    // Das Versprechen direkt übergeben, sonst verweigert Safari den Zugriff
+    const blob = new Promise((ok, fail) => c.toBlob(b => b ? ok(b) : fail(new Error("PNG fehlgeschlagen")), "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+    toast(`PNG kopiert (${c.width} × ${c.height} px)`);
+  } catch {
+    const url = c.toDataURL("image/png");
+    $("fallbackImg").src = url; $("download").href = url;
+    $("download").hidden = window.self !== window.top;
+    $("fallback").showModal();
+  }
+});
+$("closeDlg").addEventListener("click", () => $("fallback").close());
+
+/* ---------- Start ---------- */
+syncControls(); buildRows();
+if (!stored){
+  const L = computeLayout();
+  if (L.W > $("stage").clientWidth - 44){ fit(); syncControls(); }
+}
+render(); save();
+window.addEventListener("resize", schedule);
+document.fonts?.ready.then(schedule);
+})();
+</script>
+
+</body></html>
