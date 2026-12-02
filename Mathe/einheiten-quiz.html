@@ -1,0 +1,690 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Einheiten-Quiz</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: grosse Aufgabe oben, Antworten als klare Kacheln darunter, Bedienung am unteren Rand (Beamer, Querformat). Schrift: nur Inter. */
+:root {
+  --bg: #FFFFFF;
+  --surface: #F3F5F7;
+  --fg: #0F172A;
+  --muted: #475569;
+  --line: #CBD2DA;
+  --accent: #1D4ED8;
+  --accent-fg: #FFFFFF;
+  --accent-soft: #E3EBFD;
+  --good: #15803D;
+  --good-soft: #DCF5E4;
+  --bad: #B91C1C;
+  --bad-soft: #FDE4E4;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B0F14;
+    --surface: #151B23;
+    --fg: #F5F7FA;
+    --muted: #A3AEBB;
+    --line: #334050;
+    --accent: #7AA7FF;
+    --accent-fg: #08111F;
+    --accent-soft: #1B2B4A;
+    --good: #4ADE80;
+    --good-soft: #123322;
+    --bad: #FF8A8A;
+    --bad-soft: #3B1818;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B0F14;
+  --surface: #151B23;
+  --fg: #F5F7FA;
+  --muted: #A3AEBB;
+  --line: #334050;
+  --accent: #7AA7FF;
+  --accent-fg: #08111F;
+  --accent-soft: #1B2B4A;
+  --good: #4ADE80;
+  --good-soft: #123322;
+  --bad: #FF8A8A;
+  --bad-soft: #3B1818;
+  color-scheme: dark;
+}
+
+html { height: 100%; box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 20px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.75rem, 2vh, 1.5rem);
+  padding-block: clamp(0.75rem, 2vh, 1.5rem);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+}
+.seg {
+  display: inline-flex;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.seg button {
+  font: 600 clamp(1.1rem, 2.2vw, 1.9rem) var(--font);
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  padding: 0.5em 1.1em;
+  cursor: pointer;
+}
+.seg button + button { border-left: 3px solid var(--line); }
+.seg button:hover { color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.seg button:focus-visible { outline: 4px solid var(--accent); outline-offset: -4px; }
+.score {
+  font: 600 clamp(1.1rem, 2.2vw, 1.9rem) var(--font);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.score b { color: var(--fg); font-weight: 700; }
+
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(1rem, 3vh, 2.25rem);
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.instruction {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.6vw, 2.2rem);
+  color: var(--muted);
+  text-wrap: balance;
+}
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1em 0.3em;
+  font-weight: 700;
+  font-size: clamp(3rem, min(10vw, 17vh), 9.5rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.equation .sign { color: var(--muted); font-weight: 600; }
+.equation .q {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+  border-bottom: 0.07em solid var(--accent);
+  line-height: 1;
+  color: var(--accent);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.6rem, 1.6vh, 1.1rem);
+}
+.options .opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-width: 0;
+  text-align: left;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: clamp(1.8rem, min(5vw, 8.5vh), 4.5rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  background: var(--surface);
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  padding: 0.3em 0.6em;
+  cursor: pointer;
+}
+.opt .key {
+  flex: none;
+  width: 1.1em;
+  font-size: 0.5em;
+  font-weight: 600;
+  color: var(--muted);
+}
+.opt .val { min-width: 0; overflow-wrap: anywhere; }
+.opt:hover { border-color: var(--accent); }
+.opt:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.opt:disabled { color: var(--fg); cursor: default; }
+.opt[aria-pressed="true"], .opt.selected { background: var(--accent-soft); border-color: var(--accent); }
+.opt.correct { background: var(--good-soft); border-color: var(--good); }
+.opt.correct .key { color: var(--good); }
+.opt.wrong { background: var(--bad-soft); border-color: var(--bad); animation: shake 0.4s; }
+.opt.wrong .key { color: var(--bad); }
+.opt.dim { opacity: 0.4; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.status {
+  min-height: 1.3em;
+  font: 700 clamp(1.6rem, 3.6vw, 3rem) var(--font);
+  color: var(--muted);
+}
+.status.good { color: var(--good); }
+.status.bad { color: var(--bad); }
+.btns { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn {
+  font: 600 clamp(1.1rem, 2.2vw, 1.9rem) var(--font);
+  border-radius: 12px;
+  border: 3px solid var(--line);
+  background: var(--surface);
+  color: var(--fg);
+  padding: 0.55em 1.2em;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+#confetti {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@media (max-width: 700px) {
+  .options { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opt.wrong { animation: none; }
+}
+</style>
+
+<div class="topbar">
+  <div class="seg" role="group" aria-label="Schwierigkeit">
+    <button type="button" id="lv1" data-level="1" aria-pressed="true">Level 1</button>
+    <button type="button" id="lv2" data-level="2" aria-pressed="false">Level 2</button>
+    <button type="button" id="lv3" data-level="3" aria-pressed="false">Level 3</button>
+  </div>
+  <div class="score" id="score">Serie: <b>0</b></div>
+</div>
+
+<main class="stage">
+  <p class="instruction" id="instruction"></p>
+  <div class="equation" id="equation"></div>
+  <div class="options" id="options"></div>
+  <div class="actions">
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="btns">
+      <button type="button" id="btnCheck" class="btn primary" hidden>Prüfen</button>
+      <button type="button" id="btnSolve" class="btn">Lösung</button>
+      <button type="button" id="btnNext" class="btn">Nächste Aufgabe →</button>
+    </div>
+  </div>
+</main>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Einheiten je Größenart mit Zehnerpotenz relativ zur Basiseinheit (m, m², m³, g) */
+  var TYPES = [
+    { units: [['km', 3], ['m', 0], ['dm', -1], ['cm', -2], ['mm', -3]] },
+    { units: [['km²', 6], ['ha', 4], ['a', 2], ['m²', 0], ['dm²', -2], ['cm²', -4], ['mm²', -6]] },
+    { units: [['m³', 0], ['dm³', -3], ['l', -3], ['cm³', -6], ['mm³', -9]] },
+    { units: [['mg', -3], ['g', 0], ['kg', 3], ['t', 6]] }
+  ];
+  var SEP = ' ';
+  var NB = ' ';
+  var MAX_DIGITS = 6; /* höchstens so viele Ziffern in einer Antwort, damit sie am Beamer lesbar bleiben */
+
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function sample(a, k) { return shuffle(a).slice(0, k); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  /* n / 10^d, multipliziert mit 10^k, als Dezimalstring mit Komma */
+  function fmt(n, d, k) {
+    var s = String(n), scale = d - k, int, frac = '';
+    if (scale <= 0) {
+      int = s + new Array(-scale + 1).join('0');
+    } else {
+      if (s.length <= scale) s = new Array(scale - s.length + 2).join('0') + s;
+      int = s.slice(0, s.length - scale);
+      frac = s.slice(s.length - scale).replace(/0+$/, '');
+    }
+    if (int.length > 4) int = int.replace(/\B(?=(\d{3})+(?!\d))/g, SEP);
+    return frac ? int + ',' + frac : int;
+  }
+
+  function buildTask(level) {
+    var type = pick(TYPES);
+    var d = rnd(1, 3), n;
+    do { n = rnd(1, 50 * Math.pow(10, d) - 1); } while (n % 10 === 0);
+    var src = pick(type.units);
+    var byExp = {};
+    type.units.forEach(function (u) {
+      (byExp[u[1]] = byExp[u[1]] || []).push(u[0]);
+    });
+    var exps = Object.keys(byExp).map(Number);
+    var others = exps.filter(function (e) { return e !== src[1]; });
+    function unitFor(e) { return pick(byExp[e]); }
+    function trueVal(e) { return fmt(n, d, src[1] - e); }
+    function shifted(e, delta) { return fmt(n, d, src[1] - e + delta); }
+    var deltas = [-2, -1, 1, 2];
+    var task = {
+      srcText: fmt(n, d, 0),
+      srcUnit: src[0],
+      multi: level === 3,
+      level: level,
+      targetUnit: null,
+      options: []
+    };
+
+    if (level === 1) {
+      var t = pick(others);
+      var tu = unitFor(t);
+      task.targetUnit = tu;
+      task.options.push({ text: trueVal(t), unit: tu, ok: true });
+      sample(deltas, 3).forEach(function (dl) {
+        task.options.push({ text: shifted(t, dl), unit: tu, ok: false });
+      });
+    } else {
+      /* Level 2 und 3: immer 4 Antworten, nie in der Einheit der Ausgangszahl.
+         Einheiten dürfen mehrfach vorkommen, dann aber mit verschiedenen Zahlwerten. */
+      var used = {};
+      var addOpt = function (text, ex, ok) {
+        var key = text + '|' + ex;
+        if (used[key]) return false;
+        used[key] = true;
+        task.options.push({ text: text, unit: unitFor(ex), ok: ok });
+        return true;
+      };
+      var corrEs = (level === 2) ? [pick(others)] : sample(others, rnd(2, Math.min(3, others.length)));
+      var corrInfo = [];
+      corrEs.forEach(function (ex) {
+        var tx = trueVal(ex);
+        corrInfo.push({ text: tx, exp: ex });
+        addOpt(tx, ex, true);
+      });
+      var guard = 0;
+      while (task.options.length < 4 && guard++ < 300) {
+        var we = pick(others), wtext;
+        if (task.options.length === corrEs.length && Math.random() < 0.6) {
+          /* Fangfrage: gleiche Ziffern wie eine richtige Antwort, aber andere Einheit */
+          var c = pick(corrInfo);
+          if (we === c.exp) continue;
+          wtext = c.text;
+        } else {
+          wtext = shifted(we, pick(deltas));
+        }
+        addOpt(wtext, we, false);
+      }
+    }
+    task.options = shuffle(task.options);
+    return task;
+  }
+
+  function maxDigits(task) {
+    var m = task.srcText.replace(/\D/g, '').length;
+    task.options.forEach(function (o) {
+      m = Math.max(m, o.text.replace(/\D/g, '').length);
+    });
+    return m;
+  }
+
+  /* Aufgaben neu würfeln, bis alle Zahlen kurz genug sind */
+  function makeTask(level) {
+    var best = null, bestD = Infinity;
+    for (var i = 0; i < 500; i++) {
+      var t = buildTask(level);
+      var m = maxDigits(t);
+      var keys = {};
+      t.options.forEach(function (o) { keys[o.text + '|' + o.unit] = 1; });
+      if (Object.keys(keys).length < t.options.length) continue;
+      if (m <= MAX_DIGITS) return t;
+      if (m < bestD) { best = t; bestD = m; }
+    }
+    return best;
+  }
+
+  /* ---------- UI ---------- */
+  var elInstr = document.getElementById('instruction');
+  var elEq = document.getElementById('equation');
+  var elOpts = document.getElementById('options');
+  var elStatus = document.getElementById('status');
+  var elScore = document.getElementById('score');
+  var btnCheck = document.getElementById('btnCheck');
+  var btnSolve = document.getElementById('btnSolve');
+  var btnNext = document.getElementById('btnNext');
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg button'));
+
+  var level = levelFromHash();
+  var task = null, solved = false, hadMistake = false, streak = 0;
+  var selected = {};
+  var optEls = [];
+
+  function levelFromHash() {
+    var m = /^#level-([123])$/.exec(location.hash);
+    return m ? Number(m[1]) : 1;
+  }
+  function setStatus(text, cls) {
+    elStatus.textContent = text || '';
+    elStatus.className = 'status' + (cls ? ' ' + cls : '');
+  }
+  function updateScore() {
+    elScore.innerHTML = '';
+    elScore.appendChild(document.createTextNode('Serie: '));
+    elScore.appendChild(el('b', '', String(streak)));
+  }
+  function setNextPrimary(on) {
+    btnNext.className = 'btn' + (on ? ' primary' : '');
+  }
+
+  function render() {
+    var lines = {
+      1: 'Rechne um und wähle die richtige Zahl.',
+      2: 'Welche Angabe ist genauso groß?',
+      3: 'Welche Angaben sind genauso groß? Es können mehrere richtig sein.'
+    };
+    elInstr.textContent = lines[task.level];
+
+    elEq.innerHTML = '';
+    elEq.appendChild(el('span', 'num', task.srcText));
+    elEq.appendChild(el('span', 'unit', task.srcUnit));
+    elEq.appendChild(el('span', 'sign', '='));
+    elEq.appendChild(el('span', 'q', '?'));
+    if (task.targetUnit) elEq.appendChild(el('span', 'unit', task.targetUnit));
+
+    elOpts.innerHTML = '';
+    optEls = [];
+    task.options.forEach(function (o, i) {
+      var b = el('button', 'opt');
+      b.type = 'button';
+      b.appendChild(el('span', 'key', String.fromCharCode(65 + i)));
+      var v = el('span', 'val');
+      v.appendChild(document.createTextNode(o.text + NB));
+      v.appendChild(el('span', 'u', o.unit));
+      b.appendChild(v);
+      if (task.multi) b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { onOption(i); });
+      elOpts.appendChild(b);
+      optEls.push(b);
+    });
+
+    btnCheck.hidden = !task.multi;
+    btnSolve.disabled = false;
+    setNextPrimary(false);
+    setStatus('');
+  }
+
+  function newTask() {
+    task = makeTask(level);
+    solved = false;
+    hadMistake = false;
+    selected = {};
+    render();
+  }
+
+  function lockAll() {
+    optEls.forEach(function (b) { b.disabled = true; });
+  }
+
+  function win() {
+    solved = true;
+    optEls.forEach(function (b, i) {
+      b.classList.remove('wrong', 'selected');
+      if (task.options[i].ok) b.classList.add('correct'); else b.classList.add('dim');
+    });
+    lockAll();
+    setStatus('Richtig!', 'good');
+    if (!hadMistake) streak++;
+    updateScore();
+    setNextPrimary(true);
+    confetti();
+    btnNext.focus({ preventScroll: true });
+  }
+
+  function onOption(i) {
+    if (solved) return;
+    var b = optEls[i];
+    if (task.multi) {
+      if (selected[i]) delete selected[i]; else selected[i] = true;
+      optEls.forEach(function (x, j) {
+        x.classList.remove('wrong');
+        x.classList.toggle('selected', !!selected[j]);
+        x.setAttribute('aria-pressed', selected[j] ? 'true' : 'false');
+      });
+      setStatus('');
+    } else if (task.options[i].ok) {
+      win();
+    } else {
+      b.classList.add('wrong');
+      b.disabled = true;
+      hadMistake = true;
+      streak = 0;
+      updateScore();
+      setStatus('Leider falsch. Versuche es noch einmal.', 'bad');
+    }
+  }
+
+  function check() {
+    if (solved || !task.multi) return;
+    if (!Object.keys(selected).length) {
+      setStatus('Wähle mindestens eine Antwort.', 'bad');
+      return;
+    }
+    var allRight = task.options.every(function (o, i) { return !!selected[i] === o.ok; });
+    if (allRight) { win(); return; }
+    hadMistake = true;
+    streak = 0;
+    updateScore();
+    optEls.forEach(function (b, i) {
+      if (selected[i] && !task.options[i].ok) {
+        b.classList.remove('wrong');
+        void b.offsetWidth;
+        b.classList.add('wrong');
+      }
+    });
+    setStatus('Noch nicht ganz richtig. Prüfe deine Auswahl.', 'bad');
+  }
+
+  function reveal() {
+    if (solved) return;
+    solved = true;
+    hadMistake = true;
+    streak = 0;
+    updateScore();
+    optEls.forEach(function (b, i) {
+      b.classList.remove('wrong', 'selected');
+      if (task.options[i].ok) b.classList.add('correct'); else b.classList.add('dim');
+    });
+    lockAll();
+    setStatus('Das ist die Lösung.', '');
+    setNextPrimary(true);
+  }
+
+  function setLevel(l) {
+    level = l;
+    segBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-level')) === l));
+    });
+    newTask();
+  }
+
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var l = Number(b.getAttribute('data-level'));
+      if (location.hash !== '#level-' + l) location.hash = 'level-' + l;
+      if (l !== level) setLevel(l);
+    });
+  });
+  window.addEventListener('hashchange', function () {
+    var l = levelFromHash();
+    if (l !== level) setLevel(l);
+  });
+  btnCheck.addEventListener('click', check);
+  btnSolve.addEventListener('click', reveal);
+  btnNext.addEventListener('click', newTask);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var onButton = e.target && e.target.closest && e.target.closest('button');
+    if (/^[1-5]$/.test(e.key)) {
+      var idx = Number(e.key) - 1;
+      if (optEls[idx]) { e.preventDefault(); onOption(idx); }
+    } else if (e.key === 'Enter' && !onButton) {
+      e.preventDefault();
+      if (solved) newTask(); else if (task.multi) check();
+    } else if (e.key === 'ArrowRight' && solved) {
+      e.preventDefault();
+      newTask();
+    }
+  });
+
+  /* ---------- Konfetti: drei Wellen aus beiden Seiten, der Mitte und von oben ---------- */
+  var cv = document.getElementById('confetti');
+  var cx = cv.getContext('2d');
+  var parts = [];
+  var raf = 0;
+  var COLORS = ['#FF2D55', '#FF9500', '#FFD60A', '#34C759', '#00C7BE', '#0A84FF', '#5E5CE6', '#BF5AF2', '#FF375F'];
+
+  function spawn(count, reduce) {
+    var dpr = window.devicePixelRatio || 1;
+    var W = cv.width, H = cv.height;
+    for (var i = 0; i < count; i++) {
+      var src = i % 4, x, y, vx, vy, a, sp;
+      if (src === 0) {
+        a = -(30 + Math.random() * 50) * Math.PI / 180;
+        sp = (16 + Math.random() * 20) * dpr;
+        x = 0; y = H * 0.9; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      } else if (src === 1) {
+        a = -(100 + Math.random() * 50) * Math.PI / 180;
+        sp = (16 + Math.random() * 20) * dpr;
+        x = W; y = H * 0.9; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      } else if (src === 2) {
+        a = Math.random() * Math.PI * 2;
+        sp = (6 + Math.random() * 24) * dpr;
+        x = W / 2; y = H * 0.5; vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
+      } else {
+        x = W * Math.random(); y = -30 * dpr;
+        vx = (Math.random() - 0.5) * 6 * dpr; vy = (2 + Math.random() * 5) * dpr;
+      }
+      var w = (12 + Math.random() * 14) * dpr;
+      parts.push({
+        x: x, y: y, vx: vx, vy: vy, w: w, h: w * 0.55,
+        shape: Math.floor(Math.random() * 3),
+        rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4,
+        wob: Math.random() * 6.28, color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        g: 0.32 * dpr, maxFall: (6 + Math.random() * 4) * dpr
+      });
+    }
+  }
+
+  function confetti() {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var dpr = window.devicePixelRatio || 1;
+    if (!raf) {
+      cv.width = Math.round(window.innerWidth * dpr);
+      cv.height = Math.round(window.innerHeight * dpr);
+    }
+    var waves = reduce ? [0] : [0, 250, 550];
+    waves.forEach(function (t) {
+      setTimeout(function () { spawn(reduce ? 60 : 160, reduce); if (!raf) raf = requestAnimationFrame(frame); }, t);
+    });
+  }
+
+  function frame() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    var limit = cv.height + 60;
+    parts = parts.filter(function (p) { return p.y < limit; });
+    parts.forEach(function (p) {
+      p.vy += p.g;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+      if (p.vy > p.maxFall) p.vy = p.maxFall;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.wob += 0.15;
+      cx.save();
+      cx.translate(p.x, p.y);
+      cx.rotate(p.rot);
+      cx.scale(1, Math.cos(p.wob));
+      cx.fillStyle = p.color;
+      if (p.shape === 0) {
+        cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      } else if (p.shape === 1) {
+        cx.beginPath();
+        cx.arc(0, 0, p.w * 0.35, 0, 6.2832);
+        cx.fill();
+      } else {
+        cx.fillRect(-p.w * 0.7, -p.h * 0.2, p.w * 1.4, p.h * 0.4);
+      }
+      cx.restore();
+    });
+    if (parts.length) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      raf = 0;
+      cx.clearRect(0, 0, cv.width, cv.height);
+    }
+  }
+
+  setLevel(level);
+  updateScore();
+})();
+</script>
+
+</body></html>
