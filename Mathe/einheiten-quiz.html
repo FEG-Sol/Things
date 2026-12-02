@@ -64,8 +64,8 @@ body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  gap: clamp(0.75rem, 2vh, 1.5rem);
-  padding-block: clamp(0.75rem, 2vh, 1.5rem);
+  gap: clamp(1rem, 3vh, 2rem);
+  padding-block: clamp(1.25rem, 3.5vh, 2.5rem);
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
@@ -110,8 +110,9 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(1rem, 3vh, 2.25rem);
+  justify-content: flex-start;
+  gap: clamp(1.5rem, 4.5vh, 3.25rem);
+  padding-top: clamp(0.5rem, 4vh, 3rem);
   width: 100%;
   max-width: 1500px;
   margin-inline: auto;
@@ -119,21 +120,22 @@ body {
 }
 .instruction {
   margin: 0;
-  font-size: clamp(1.2rem, 2.6vw, 2.2rem);
+  font-size: clamp(1.1rem, 2vw, 1.7rem);
   color: var(--muted);
-  text-wrap: balance;
+  min-height: 1.5em;
 }
 .equation {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  white-space: nowrap;
   align-items: baseline;
-  gap: 0.1em 0.3em;
+  gap: 0 0.28em;
   font-weight: 700;
-  font-size: clamp(3rem, min(10vw, 17vh), 9.5rem);
-  line-height: 1.1;
+  font-size: clamp(1.8rem, min(5.5vw, 9vh), 5rem);
+  line-height: 1.2;
+  min-height: 1.2em;
   font-variant-numeric: tabular-nums;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 .equation .sign { color: var(--muted); font-weight: 600; }
 .equation .q {
@@ -148,9 +150,8 @@ body {
 .options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.6rem, 1.6vh, 1.1rem);
+  gap: clamp(1rem, 2.5vh, 1.75rem);
 }
-.options .opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .opt {
   display: flex;
   align-items: center;
@@ -159,13 +160,13 @@ body {
   text-align: left;
   font-family: var(--font);
   font-weight: 600;
-  font-size: clamp(1.8rem, min(5vw, 8.5vh), 4.5rem);
+  font-size: clamp(1.6rem, min(4vw, 7vh), 3.5rem);
   font-variant-numeric: tabular-nums;
   color: var(--fg);
   background: var(--surface);
   border: 3px solid var(--line);
   border-radius: 12px;
-  padding: 0.3em 0.6em;
+  padding: 0.5em 0.8em;
   cursor: pointer;
 }
 .opt .key {
@@ -175,7 +176,7 @@ body {
   font-weight: 600;
   color: var(--muted);
 }
-.opt .val { min-width: 0; overflow-wrap: anywhere; }
+.opt .val { min-width: 0; white-space: nowrap; }
 .opt:hover { border-color: var(--accent); }
 .opt:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
 .opt:disabled { color: var(--fg); cursor: default; }
@@ -196,11 +197,19 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 1rem 1.5rem;
+  margin-top: auto;
+  padding-top: clamp(1rem, 3vh, 2rem);
+  border-top: 2px solid var(--line);
 }
 .status {
-  min-height: 1.3em;
-  font: 700 clamp(1.6rem, 3.6vw, 3rem) var(--font);
+  flex: 1 1 18rem;
+  min-width: 0;
+  height: 1.5em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 700 clamp(1.3rem, 2.4vw, 2rem)/1.5 var(--font);
   color: var(--muted);
 }
 .status.good { color: var(--good); }
@@ -515,7 +524,7 @@ body {
       hadMistake = true;
       streak = 0;
       updateScore();
-      setStatus('Leider falsch. Versuche es noch einmal.', 'bad');
+      setStatus('Leider falsch. Nochmal versuchen.', 'bad');
     }
   }
 
@@ -537,7 +546,7 @@ body {
         b.classList.add('wrong');
       }
     });
-    setStatus('Noch nicht ganz richtig. Prüfe deine Auswahl.', 'bad');
+    setStatus('Noch nicht ganz. Prüfe die Auswahl.', 'bad');
   }
 
   function reveal() {
