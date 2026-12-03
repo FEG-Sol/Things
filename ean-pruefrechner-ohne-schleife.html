@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EAN-Prüfrechner ohne Schleife</title>
+<style>
+:root{--bg:#f6f5f0;--card:#fff;--ink:#1d2328;--muted:#5d666d;--acc:#0b6e75;--soft:#e3f1f1;--warn:#fff4d6;--code:#1e272e;--codeink:#eef3f5;--line:#dcd9d0}
+@media (prefers-color-scheme:dark){:root{--bg:#14181b;--card:#1d2328;--ink:#e8ecee;--muted:#a3adb4;--acc:#5cc4ca;--soft:#193437;--warn:#3a3119;--code:#0e1215;--codeink:#e8ecee;--line:#333c43}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+.bars{height:34px;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px,var(--ink) 6px 7px,transparent 7px 12px,var(--ink) 12px 17px,transparent 17px 19px);opacity:.8}
+header h1{margin:10px 0 4px;font-size:1.6rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+nav button{width:40px;height:40px;border-radius:50%;padding:0}
+button{font:inherit;border:2px solid var(--acc);background:transparent;color:var(--acc);border-radius:8px;padding:8px 16px;cursor:pointer}
+button[aria-current="step"]{background:var(--acc);color:var(--bg);font-weight:700}
+button:disabled{opacity:.35;cursor:default}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 22px 22px}
+section[hidden]{display:none}
+h2{font-size:1.35rem}
+h3{font-size:1.05rem;margin-bottom:6px}
+.think,.task,.check{border-radius:8px;padding:12px 16px;margin:16px 0}
+.think{background:var(--warn)}
+.task{background:var(--soft);border-left:5px solid var(--acc)}
+.check{border:2px dashed var(--line)}
+.think p,.task p,.check p{margin:6px 0}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 14px}
+summary{cursor:pointer;color:var(--acc);font-weight:600}
+pre{background:var(--code);color:var(--codeink);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:.95rem}
+code{font-family:ui-monospace,Consolas,monospace}
+:not(pre)>code{background:var(--soft);padding:1px 5px;border-radius:4px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;text-align:center}
+td,th{border:1px solid var(--line);padding:5px 8px;min-width:34px}
+th{text-align:left;white-space:nowrap}
+input[type=number]{font:inherit;width:110px;padding:7px;border-radius:8px;border:1px solid var(--muted);background:var(--card);color:var(--ink)}
+.foot{display:flex;justify-content:space-between;margin-top:16px;gap:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="bars" aria-hidden="true"></div>
+<h1>Werkstatt: Dein EAN-Prüfrechner (ohne Schleife)</h1>
+<div id="status" style="color:var(--muted)"></div>
+</header>
+<nav id="nav" aria-label="Schritte"></nav>
+
+<section data-title="Das Ziel">
+<h2>Das Ziel</h2>
+<p>Auf fast jeder Verpackung findest du einen Strichcode mit 13 Ziffern: die <b>EAN</b>. Die letzte Ziffer ist eine <b>Prüfziffer</b>. Mit ihr merkt die Kasse, ob eine Zahl falsch gelesen wurde.</p>
+<p>Du programmierst in <b>TigerJython</b> Schritt für Schritt einen Rechner, der:</p>
+<ol><li>eine 13-stellige Zahl abfragt,</li><li>jede Ziffer einzeln betrachtet,</li><li>daraus eine Prüfsumme berechnet,</li><li>das Ergebnis ausgibt.</li></ol>
+<h3>So arbeitest du</h3>
+<p>Lies die <b>Erklärung</b>, sieh dir das <b>Beispiel</b> an und folge dann den Schritten unter <b>Jetzt du</b>. Wenn du nicht weiterkommst, blende einen Tipp ein. Schreibe alles in <b>dasselbe Programm</b>, Seite für Seite.</p>
+<div class="task"><p><b>Aufgabe:</b> Suche dir eine Verpackung mit einem 13-stelligen Strichcode und schreibe die Zahl ab.</p></div>
+</section>
+
+<section data-title="Von Hand rechnen">
+<h2>Schritt 1: Erst von Hand rechnen</h2>
+<p>So wird die Prüfsumme berechnet: Die Ziffern werden von links nach rechts <b>abwechselnd mit 1 und 3</b> malgenommen. Alle Ergebnisse werden zusammengezählt.</p>
+<div class="tablewrap"><table><tr><th>Ziffer</th><td>4</td><td>0</td><td>0</td><td>6</td><td>3</td><td>8</td><td>1</td><td>3</td><td>3</td><td>3</td><td>9</td><td>3</td><td>1</td></tr><tr><th>mal</th><td>1</td><td>3</td><td>1</td><td>3</td><td>1</td><td>3</td><td>1</td><td>3</td><td>1</td><td>3</td><td>1</td><td>3</td><td>1</td></tr></table></div>
+<p>Die ersten vier Stellen: 4·1 = 4, dann 0·3 = 0, dann 0·1 = 0, dann 6·3 = 18. Zwischensumme: <b>22</b>.</p>
+<div class="task"><p><b>Jetzt du:</b> Rechne auf Papier ab der fünften Stelle weiter und trage die gesamte Prüfsumme ein.</p>
+<p><input type="number" id="antwort" aria-label="Deine Prüfsumme"> <button id="pruefen">Prüfen</button></p>
+<p id="rueck" aria-live="polite"></p></div>
+<details><summary>Tipp: Die nächsten zwei Stellen</summary><p>3·1 = 3 und 8·3 = 24. Die Zwischensumme ist jetzt 22 + 3 + 24 = 49.</p></details>
+</section>
+
+<section data-title="Eingabe">
+<h2>Schritt 2: Die Zahl einlesen mit str() und input()</h2>
+<h3>input() fragt nach</h3><p><code>input("Frage")</code> zeigt ein Fenster mit deiner Frage. Das Programm wartet, bis etwas eingetippt wurde. Was eingetippt wurde, gibt <code>input()</code> zurück. Besteht die Eingabe nur aus Ziffern, macht TigerJython daraus eine <b>Zahl</b>.</p>
+<h3>str() macht daraus Text</h3><p><code>str(...)</code> verwandelt das, was in der Klammer steht, in einen <b>Text</b> (englisch: <i>string</i>). Das brauchen wir, weil man nur bei einem Text einzelne Zeichen herausgreifen kann. Bei einer Zahl geht das nicht.</p>
+<h3>Beides zusammen: Klammer in der Klammer</h3><p>Man kann die beiden Befehle ineinander stecken:</p><pre><code>jahr = str(input("In welchem Jahr bist du geboren?"))</code></pre><p>Der Computer arbeitet <b>von innen nach außen</b>, wie bei Klammern in Mathe:</p>
+<div class="tablewrap"><table><tr><th>1. input(...) fragt, du tippst</th><td>2012 (Zahl)</td></tr><tr><th>2. str(...) wandelt um</th><td>"2012" (Text)</td></tr><tr><th>3. = speichert</th><td>jahr enthält "2012"</td></tr></table></div>
+<p>Die Anführungszeichen zeigen nur, dass es ein Text ist. Du tippst sie nicht mit ein. Am Ende der Zeile stehen <b>zwei</b> schließende Klammern: eine für <code>input</code>, eine für <code>str</code>.</p>
+<div class="task"><p><b>Jetzt du:</b></p><ol><li>Schreibe eine solche Zeile für deinen Prüfrechner. Die Variable soll <code>zahl</code> heißen.</li><li>Als Frage soll erscheinen: „Gib eine 13-stellige Zahl ein: “</li><li>Gib <code>zahl</code> darunter mit <code>print(...)</code> aus.</li></ol></div>
+<details><summary>Tipp: Lückencode</summary><pre><code>zahl = ___(___("___"))
+print(___)</code></pre></details>
+<details><summary>Tipp: Fehlermeldung?</summary><p>Zähle die Klammern: Gleich viele öffnende wie schließende? Steht die Frage in Anführungszeichen?</p></details>
+<div class="check"><p><b>Kontrolle:</b> Gib <code>4006381333931</code> ein. Dieselbe Zahl muss ausgegeben werden.</p></div>
+</section>
+
+<section data-title="Zeichen im Text">
+<h2>Schritt 3: Was bedeutet wort[5]?</h2>
+<p>Ein Text besteht aus einzelnen Zeichen, die in einer festen Reihenfolge stehen. Jedes Zeichen hat eine <b>Platznummer</b>. Wichtig: Der Computer beginnt beim Zählen mit <b>0</b>, nicht mit 1!</p><pre><code>wort = "COMPUTER"</code></pre><div class="tablewrap"><table><tr><th>Platznummer</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr><tr><th>Zeichen</th><td>C</td><td>O</td><td>M</td><td>P</td><td>U</td><td>T</td><td>E</td><td>R</td></tr></table></div>
+<p>Mit <b>eckigen Klammern</b> hinter dem Variablennamen holst du genau ein Zeichen heraus. <code>wort[5]</code> bedeutet: „Gib mir aus <code>wort</code> das Zeichen auf Platz Nummer 5.“</p><pre><code>print(wort[0])   # C
+print(wort[1])   # O
+print(wort[5])   # T</code></pre><p><code>wort[5]</code> ist also das <b>sechste</b> Zeichen, weil die Plätze 0, 1, 2, 3, 4 davor liegen. Der Text selbst bleibt dabei unverändert.</p>
+<p>Das Wort hat 8 Zeichen, der letzte Platz ist aber die 7. <code>wort[8]</code> gibt es nicht, das führt zu einer Fehlermeldung.</p>
+<div class="task"><p><b>Jetzt du:</b></p><ol><li>Füge unter deinem Programm die Zeile <code>print(zahl[0])</code> ein und starte es.</li><li>Ändere die Zeile so, dass die <b>dritte</b> Ziffer erscheint.</li><li>Ändere sie so, dass die <b>letzte</b> der 13 Ziffern erscheint.</li><li>Lösche die Testzeile wieder.</li></ol></div>
+<details><summary>Tipp: Welche Platznummer?</summary><p>Platznummer = Position minus 1. Die zweite Ziffer steht also auf Platz 1.</p></details>
+<div class="check"><p><b>Kontrolle:</b> Bei <code>4006381333931</code> ist die dritte Ziffer eine 0 und die letzte eine 1.</p></div>
+</section>
+
+<section data-title="Text wird Zahl">
+<h2>Schritt 4: Mit int() rechnen können</h2>
+<p>Mit <code>wort[1]</code> bekommst du ein Zeichen. Auch wenn es wie eine Ziffer aussieht, ist es noch ein <b>Text</b>. Zum Rechnen macht <code>int(...)</code> daraus eine ganze Zahl.</p><pre><code>wort = "2580"
+print(int(wort[1]) * 3)   # 15</code></pre><p>Der Computer arbeitet von innen nach außen:</p><ol><li><code>wort[1]</code> holt den Text <code>"5"</code>.</li><li><code>int(...)</code> macht daraus die Zahl <code>5</code>.</li><li><code>* 3</code> rechnet 5 · 3 = 15.</li></ol>
+<p><b>Achtung:</b> Ohne <code>int()</code> wird der Text nur wiederholt: <code>wort[1] * 3</code> ergibt <code>"555"</code>.</p>
+<div class="task"><p><b>Jetzt du:</b></p><ol><li>Schreibe unter dein Programm eine Testzeile: Gib die erste Ziffer aus <code>zahl</code> mal 1 aus.</li><li>Schreibe eine zweite Testzeile: Gib die zweite Ziffer mal 3 aus.</li><li>Lösche beide Testzeilen wieder.</li></ol></div>
+<details><summary>Tipp: Lückencode</summary><pre><code>print(int(zahl[___]) * ___)</code></pre></details>
+<div class="check"><p><b>Kontrolle:</b> Bei <code>4006381333931</code> erscheinen 4 und 0.</p></div>
+</section>
+
+<section data-title="Die Rechnung">
+<h2>Schritt 5: Die Prüfsumme in einer Rechnung</h2>
+<p>Das kennst du aus Mathe: Bei der <b>Quersumme</b> zählt man alle Ziffern einer Zahl zusammen. Die Quersumme von 2584 ist 2 + 5 + 8 + 4 = <b>19</b>.</p>
+<p>So berechnet das Programm die Quersumme. Jede Ziffer wird mit eckigen Klammern geholt, mit <code>int()</code> umgewandelt und mit <code>+</code> addiert:</p>
+<pre><code>wort = "2584"
+quersumme = int(wort[0]) + int(wort[1]) + int(wort[2]) + int(wort[3])
+print(quersumme)   # 19</code></pre>
+<p>Die <b>Prüfsumme</b> funktioniert fast genauso. Der einzige Unterschied: Jede Ziffer wird vor dem Addieren noch mit 1 oder 3 malgenommen. Das Ergebnis kommt in die Variable <code>summe</code>.</p>
+<div class="task"><p><b>Jetzt du:</b></p><ol><li>Beginne unter der Eingabe eine Zeile mit <code>summe =</code>.</li><li>Schreibe die Rechnung für die Plätze 0, 1 und 2 von <code>zahl</code>.</li><li>Setze sie fort bis zum letzten Platz. Die Faktoren wechseln immer: 1, 3, 1, 3, …</li><li>Alles bleibt in <b>einer</b> Zeile.</li></ol></div>
+<details><summary>Tipp: Anfang der Zeile</summary><pre><code>summe = int(zahl[0])*1 + int(zahl[1])*3 + ...</code></pre><p>Die drei Punkte ersetzt du durch die restlichen Stellen.</p></details>
+<details><summary>Tipp: Selbst kontrollieren</summary><p>Du brauchst 13 Teile. Der letzte Platz ist die 12. Gerade Plätze werden mit 1 malgenommen, ungerade mit 3.</p></details>
+<details><summary>Tipp: Fehlermeldung?</summary><p>Jedes Teil braucht <code>int(</code>, die eckigen Klammern und die schließende runde Klammer. Steht am Zeilenende kein einzelnes <code>+</code>?</p></details>
+</section>
+
+<section data-title="Ausgabe">
+<h2>Schritt 6: Ergebnis ausgeben</h2>
+<p>Die Ausgabe kommt <b>unter</b> deine Rechnung. Text und Variable trennt man in <code>print</code> mit einem Komma:</p><pre><code>print("Alter:", alter)</code></pre><div class="task"><p><b>Jetzt du:</b></p><ol><li>Gib unter der Rechnung den eingegebenen Code mit der Beschriftung „Eingegebener Code:“ aus.</li><li>Gib darunter die Summe mit der Beschriftung „Prüfsumme:“ aus.</li><li>Das <code>print(zahl)</code> aus Schritt 2 kannst du jetzt löschen.</li></ol></div>
+<div class="check"><p><b>Kontrolle:</b> Bei <code>4006381333931</code> muss die Summe mit deiner Rechnung aus Schritt 1 übereinstimmen.</p></div>
+</section>
+
+<section data-title="Testen und erweitern">
+<h2>Schritt 7: Gültig oder ungültig?</h2>
+<p>Eine EAN ist <b>gültig</b>, wenn sich die Prüfsumme <b>ohne Rest durch 10 teilen</b> lässt.</p>
+<h3>Der Rest beim Teilen: %</h3>
+<p>Teilst du 7 Bonbons an 2 Kinder auf, bekommt jedes 3 und <b>1 bleibt übrig</b>. Genau diesen Rest berechnet <code>%</code>. Es hat hier nichts mit Prozent zu tun.</p>
+<div class="tablewrap"><table><tr><th>Rechnung</th><th>in Worten</th><th>Ergebnis</th></tr>
+<tr><td><code>8 % 2</code></td><td>8 : 2 = 4 Rest 0</td><td>0</td></tr>
+<tr><td><code>7 % 2</code></td><td>7 : 2 = 3 Rest 1</td><td>1</td></tr>
+<tr><td><code>17 % 5</code></td><td>17 : 5 = 3 Rest 2</td><td>2</td></tr>
+<tr><td><code>20 % 5</code></td><td>20 : 5 = 4 Rest 0</td><td>0</td></tr></table></div>
+<h3>Beispiel: gerade oder ungerade?</h3>
+<p>Eine Zahl ist gerade, wenn beim Teilen durch 2 der Rest 0 bleibt:</p>
+<pre><code>x = 14
+if x % 2 == 0:
+    print("gerade")
+else:
+    print("ungerade")</code></pre>
+<p>Das <code>if</code> prüft die Bedingung. <code>==</code> bedeutet „ist gleich?“. Stimmt die Bedingung, läuft der eingerückte Teil unter <code>if</code>, sonst der Teil unter <code>else</code>. Hier erscheint „gerade“. Mit <code>x = 9</code> erscheint „ungerade“.</p>
+<div class="task"><p><b>Jetzt du:</b></p><ol><li>Schreibe ganz unten eine <code>if</code>-Abfrage.</li><li>Prüfe mit <code>%</code>, ob beim Teilen von <code>summe</code> durch 10 der Rest 0 bleibt.</li><li>Gib im <code>if</code>-Teil „gültig“ aus, im <code>else</code>-Teil „ungültig“.</li></ol></div>
+<details><summary>Tipp: Lückencode</summary><pre><code>if ___ % ___ == ___:
+    print("___")
+else:
+    print("___")</code></pre></details>
+<h3>Testfälle</h3>
+<div class="tablewrap"><table><tr><th>Eingabe</th><td>Erwartung</td></tr><tr><th>4006381333931</th><td>gültig</td></tr><tr><th>9783161484100</th><td>gültig</td></tr><tr><th>5901234123457</th><td>gültig</td></tr><tr><th>4006381333932</th><td>ungültig</td></tr></table></div>
+</section>
+
+<div class="foot"><button id="zurueck">← Zurück</button><button id="weiter">Weiter →</button></div>
+</main>
+<script>
+const seiten=[...document.querySelectorAll('section')],nav=document.getElementById('nav');
+let akt=0;
+seiten.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i;b.title=s.dataset.title;b.setAttribute('aria-label','Seite '+i+': '+s.dataset.title);b.onclick=()=>zeige(i);nav.appendChild(b)});
+function zeige(i){akt=i;seiten.forEach((s,k)=>s.hidden=k!==i);[...nav.children].forEach((b,k)=>k===i?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+document.getElementById('status').textContent='Seite '+(i+1)+' von '+seiten.length+': '+seiten[i].dataset.title;
+document.getElementById('zurueck').disabled=i===0;document.getElementById('weiter').disabled=i===seiten.length-1;window.scrollTo(0,0)}
+document.getElementById('zurueck').onclick=()=>zeige(akt-1);
+document.getElementById('weiter').onclick=()=>zeige(akt+1);
+document.getElementById('pruefen').onclick=()=>{const v=document.getElementById('antwort').value;document.getElementById('rueck').textContent=v===''?'Gib zuerst deine Summe ein.':Number(v)===90?'✅ Richtig! Weiter zu Schritt 2.':'❌ Noch nicht. Prüfe, ob du abwechselnd mit 1 und 3 multipliziert hast.'};
+zeige(0);
+</script>
+</body>
+</html>
